@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: dau-truong-tri-thuc
+    runtime: node
+    plan: free
+    buildCommand: ""
+    startCommand: npm start
+    healthCheckPath: /api/ping
+    envVars:
+      - key: NODE_VERSION
+        value: 22
