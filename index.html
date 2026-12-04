@@ -19,6 +19,7 @@ input{font:inherit;padding:8px;border-radius:8px;border:1px solid var(--ln);back
 .bar,.xp{height:10px;background:var(--tb);border-radius:6px;overflow:hidden;margin:4px 0}.bar i,.xp i{display:block;height:100%;background:var(--rd)}.xp i,.tm i{background:var(--ac)}.tm i{background:var(--gd);display:block;height:100%;transition:width .1s linear}
 .ar{display:flex;align-items:center;justify-content:space-around;text-align:center;gap:8px}.sp{flex:1;font-size:3.2rem;line-height:1.1}.sp small{display:block;font-size:.85rem}.sp.dead{opacity:.3;filter:grayscale(1)}.hit{animation:sh .3s}
 @keyframes sh{25%{transform:translateX(-9px)}75%{transform:translateX(9px)}}
+@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
 .fb{padding:10px;border-radius:8px;border:1px solid var(--ln);margin:8px 0}.fb.g{border-color:var(--ac)}.fb.r{border-color:var(--rd)}.ex{color:var(--mu);margin-top:6px}
 .rw{display:flex;flex-wrap:wrap}.lk{opacity:.55}.big{font-size:3rem}
 .g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:6px}
@@ -113,7 +114,7 @@ let B=null,rs=0,MS="";
 const H=()=>`<div class=top><b>⚔️ Đấu Trường Tri Thức</b><span>${S.av||''} ${S.nm||''} · Lv ${S.lv} · 🪙 ${S.gold} · ⛏️ ${S.ore}</span></div>`;
 /* ===== MÀN HÌNH ===== */
 function home(){if(B)clearInterval(B.iv);B=null;rs=0;app.innerHTML=H()+`<div class=c><h1>Đấu Trường Tri Thức</h1><p>Trả lời đúng để ra đòn. Trả lời sai hoặc hết giờ, quái vật phản công. Kiến thức lớp 10 của 7 môn chính là vũ khí của bạn.</p>
-<button class=b onclick=map()>🗺️ Phiêu lưu</button><button class=b onclick=endSel()>♾️ Endless</button><button class=b onclick=char()>🧙 Nhân vật, rèn đồ, kỹ năng</button><a href='pvp.html'><button class=b style='background:#1f6feb;border-color:#388bfd'>⚔️ PvP Online</button></a>
+<button class=b onclick=map()>🗺️ Phiêu lưu</button><button class=b onclick=endSel()>♾️ Endless</button><button class=b onclick=char()>🧙 Nhân vật, rèn đồ, kỹ năng</button><button class=b onclick=pvpHome()>⚔️ PvP Online</button>
 <p class=mu>Kỷ lục Endless: ${S.best} đợt · Quái đã hạ: ${S.kills} · Đúng/Sai: ${S.ok}/${S.bad}</p></div>
 <div class=c><h2>Cách chơi</h2><p>Đúng: nhân vật tấn công. Đúng nhanh (còn hơn nửa thời gian): thêm 25% sát thương. Câu khó: sát thương cao hơn. Đúng liên tiếp: combo tăng sát thương. Sai hoặc hết giờ: mất HP và mất combo. Sau mỗi trận, tiền và quặng dùng để rèn đồ và nâng kỹ năng ở mục Nhân vật. Game tự lưu.</p><button id=rs onclick=reset()>Xóa dữ liệu</button></div>`}
 function reset(){if(!rs){rs=1;$('#rs').textContent='Bấm lại để xác nhận xóa';return}S=D();save();home()}
@@ -1604,4 +1605,390 @@ const _onInit24=onInit;onInit=async function(){if(!(window.claude&&window.claude
 ON.mode=()=>window.claude&&window.claude.__srv?'server':'claude';
 fix();onInit();
 home();
-</script></body></html>
+
+/* ================================================================
+   PvP ONLINE – dùng server /api/room + /api/poll của game gốc
+   ================================================================ */
+const PVP={
+  peer:null,tok:null,uid:null,
+  room:null,role:null, // 'p1'|'p2'
+  state:null,
+  pollSince:0,pollOn:false,
+  timerIv:null,answered:false,
+  subs:[0,1,2,3,4,5,6],
+  name:'',
+  HP:100,DMG:18,TIME:15,ROUNDS:10
+};
+
+/* câu hỏi PvP – chỉ dùng trắc nghiệm 4 đáp án từ ngân hàng Q hiện có */
+const PQS=Q.filter(q=>[0,1,2,3,4,5,6,7].includes(q[0]));
+
+function pvpApi(path,body){
+  const opt=body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{};
+  return fetch(path,opt).then(r=>r.json()).catch(e=>({error:String(e)}));
+}
+
+async function pvpHello(){
+  let u=localStorage.getItem('pvp_uid');
+  if(!u){u=Math.random().toString(36).slice(2,10)+Date.now().toString(36);localStorage.setItem('pvp_uid',u)}
+  let t=localStorage.getItem('pvp_tok');
+  if(!t){t=Array.from(crypto.getRandomValues(new Uint8Array(16))).map(b=>b.toString(16).padStart(2,'0')).join('');localStorage.setItem('pvp_tok',t)}
+  PVP.uid=u;PVP.tok=t;
+  const r=await pvpApi('/api/hello',{uid:u,tok:t,tab:'pvp'});
+  if(r.error){return false}
+  PVP.peer=r.peer;return true;
+}
+
+async function pvpEmit(topic,data){
+  return pvpApi('/api/room',{peer:PVP.peer,tok:PVP.tok,room:PVP.room,op:'emit',topic,data});
+}
+
+function pvpPollStart(){
+  if(PVP.pollOn)return;PVP.pollOn=true;pvpPollLoop();
+}
+function pvpPollStop(){PVP.pollOn=false}
+
+async function pvpPollLoop(){
+  if(!PVP.pollOn||!PVP.peer)return;
+  const r=await pvpApi(`/api/poll?peer=${encodeURIComponent(PVP.peer)}&tok=${PVP.tok}&since=${PVP.pollSince}`);
+  if(r.events){
+    r.events.forEach(ev=>{
+      if(ev.k!=='msg')return;
+      if(ev.topic==='pvp_state')pvpOnState(ev.data);
+      if(ev.topic==='pvp_p2join'&&PVP.role==='p1'&&PVP.state&&!PVP.state.p2){
+        PVP.state={...PVP.state,p2:{name:ev.data.name,hp:PVP.HP,ans:null,ansTime:null},status:'ready'};
+        pvpBroadcast(PVP.state);
+      }
+    });
+    if(r.next)PVP.pollSince=r.next;
+  }
+  if(PVP.pollOn)setTimeout(pvpPollLoop,200);
+}
+
+function pvpOnState(state){PVP.state=state;pvpRender()}
+
+async function pvpBroadcast(state){
+  PVP.state=state;
+  await pvpEmit('pvp_state',state);
+  pvpRender();
+}
+
+function pvpPickQ(subs){
+  const pool=PQS.filter(q=>subs.includes(q[0]));
+  const used=new Set();const qs=[];
+  for(let i=0;i<PVP.ROUNDS;i++){
+    const avail=pool.filter((_,i)=>!used.has(i));
+    if(!avail.length)break;
+    const idx=Math.floor(Math.random()*avail.length);
+    const q=avail[idx];
+    used.add(pool.indexOf(q));
+    const qtype=q[3]===null?'fill':q[3]===TF||q[3].length===2?'tf':Array.isArray(q[3])&&q[3].length===4?'mc4':q[3].m?'match':q[3].o?'order':q[3].s?'select':'mc';
+    let qdata={sub:q[0],diff:q[1],text:q[2],type:qtype,exp:q[5]};
+    if(qtype==='mc4'||qtype==='mc'){
+      const opts=q[3].map((t,i)=>({t,i})).sort(()=>Math.random()-.5);
+      qdata.opts=opts.map(o=>o.t);
+      qdata.ans=opts.findIndex(o=>o.i===q[4]);
+    }else if(qtype==='tf'){
+      qdata.opts=q[3];qdata.ans=q[4];
+    }else if(qtype==='fill'){
+      qdata.acceptedAnswers=(Array.isArray(q[4])?q[4]:[q[4]]).map(a=>nm(a));
+    }else if(qtype==='match'){
+      qdata.pairs=q[3].m;
+      qdata.rightChoices=[...new Set(q[3].m.map(p=>p[1]))].sort(()=>Math.random()-.5);
+    }else if(qtype==='order'){
+      qdata.correctOrder=q[3].o;
+      qdata.items=q[3].o.map((t,i)=>({t,i})).sort(()=>Math.random()-.5);
+    }else if(qtype==='select'){
+      qdata.allItems=q[3].s;
+      qdata.correctIndices=q[3].a;
+    }
+    qs.push(qdata);
+  }
+  return qs;
+}
+
+function pvpTryResolve(){
+  if(!PVP.state||PVP.state.status!=='playing')return;
+  const r=PVP.state.round,st=PVP.state;
+  if(st[`r${r}_done`])return;
+  const p1=st.p1,p2=st.p2;
+  if(p1.ans===null||p2.ans===null)return;
+  const q=st.questions[r];
+  const p1ok=p1.ans===q.ans,p2ok=p2.ans===q.ans;
+  let winner='draw';
+  if(p1ok&&p2ok)winner=p1.ansTime<=p2.ansTime?'p1':'p2';
+  else if(p1ok)winner='p1';
+  else if(p2ok)winner='p2';
+  let hp1=p1.hp,hp2=p2.hp;
+  const logs=[...(st.log||[])];
+  if(winner!=='draw'){
+    const wp=st[winner];
+    const fast=(wp.ansTime-(st.roundStart||0))/1000<PVP.TIME/2;
+    const dmg=Math.round(PVP.DMG*([1,1.4,1.9][q.diff-1]||1)*(fast?1.3:1));
+    if(winner==='p1')hp2=Math.max(0,hp2-dmg);else hp1=Math.max(0,hp1-dmg);
+    logs.push({t:'ok',m:`⚔️ ${st[winner].name} đúng trước → gây ${dmg} ST${fast?' ⚡':''}`});
+  }else{
+    logs.push({t:'info',m:`Vòng ${r+1}: không ai ghi điểm.`});
+  }
+  const next=r+1,total=st.questions.length;
+  const done=next>=total||hp1<=0||hp2<=0;
+  const ns={...st,[`r${r}_done`]:true,[`r${r}_winner`]:winner,
+    p1:{...p1,hp:hp1,ans:null,ansTime:null},
+    p2:{...p2,hp:hp2,ans:null,ansTime:null},
+    log:logs.slice(-20),round:done?r:next,
+    roundStart:done?st.roundStart:Date.now(),
+    status:done?'done':'playing',
+    winner:done?(hp1>hp2?'p1':hp2>hp1?'p2':'draw'):null};
+  pvpBroadcast(ns);
+}
+
+/* ── Render ── */
+function pvpRender(){
+  if(!PVP.state)return;
+  const s=PVP.state.status;
+  if(s==='waiting'||s==='ready')return pvpDrawWait();
+  if(s==='playing')return pvpDrawBattle();
+  if(s==='done')return pvpDrawResult();
+}
+
+function pvpBar(hp,c){
+  return`<div style="height:10px;background:var(--tb);border-radius:6px;overflow:hidden;margin:4px 0;border:1px solid var(--ln)"><i style="display:block;height:100%;width:${Math.max(0,hp/PVP.HP*100)}%;background:${c};border-radius:6px;transition:width .4s"></i></div>`;
+}
+
+function pvpDrawWait(){
+  const st=PVP.state,p1=st.p1,p2=st.p2;
+  const code=PVP.room.replace('pvp_','');
+  app.innerHTML=H()+`<div class=c>
+    <h2>⚔️ Phòng chờ PvP</h2>
+    <div style="font-size:2rem;font-weight:900;letter-spacing:.3em;color:var(--gd);text-align:center;padding:12px;background:var(--tb);border-radius:8px;border:2px dashed var(--gd);margin:10px 0;cursor:pointer" onclick="navigator.clipboard&&navigator.clipboard.writeText('${code}').then(()=>alert('Đã copy mã phòng!'))">${code}</div>
+    <p class=mu style="text-align:center">👆 Click để copy mã – gửi cho bạn bè</p>
+    <div class=row><span>🧙 <b>${p1?.name||'...'}</b>${PVP.role==='p1'?' (Bạn)':''}</span><span style="color:var(--ac)">✅ Trong phòng</span></div>
+    <div class=row><span>🧙 <b>${p2?.name||'Chờ...'}</b>${PVP.role==='p2'?' (Bạn)':''}</span><span style="color:${p2?'var(--ac)':'var(--mu)'}">${p2?'✅ Đã vào':'⏳ Chờ...'}</span></div>
+    <p class=mu style="margin-top:8px">Môn: ${(st.subs||[]).map(i=>(SJ[i]||['?','?'])[1]+' '+(SJ[i]||['?','?'])[0]).join(' · ')}</p>
+    ${PVP.role==='p1'&&p1&&p2?`<button class=b onclick=pvpStart()>🚀 Bắt đầu!</button>`:
+      PVP.role==='p2'?`<p class=mu>⏳ Chờ người tạo phòng bắt đầu...</p>`:
+      `<p class=mu>⏳ Chờ người chơi thứ 2...</p>`}
+    <button class=l onclick=pvpLeave()>← Thoát phòng</button>
+  </div>`;
+}
+
+function pvpDrawBattle(){
+  clearInterval(PVP.timerIv);
+  const st=PVP.state,r=st.round||0,q=st.questions?.[r];
+  if(!q){app.innerHTML=H()+`<div class=c><p class=mu>Đang tải...</p></div>`;return}
+  const me=PVP.role==='p1'?st.p1:st.p2;
+  const op=PVP.role==='p1'?st.p2:st.p1;
+  const myHp=Math.max(0,me?.hp??PVP.HP),opHp=Math.max(0,op?.hp??PVP.HP);
+  const done=st[`r${r}_done`];
+  const rw=st[`r${r}_winner`];
+  const diff=['Dễ','Vừa','Khó'][q.diff-1]||'?';
+  const sj=SJ[q.sub]||['?','?'];
+  const logs=st.log||[];
+
+  let opts='';
+  if(done){
+    opts=q.opts.map((o,i)=>`<button class=o style="${i===q.ans?'border-color:var(--ac);font-weight:600':''}" disabled>${'ABCD'[i]}. ${o}</button>`).join('');
+    const me2=rw===PVP.role,draw=rw==='draw';
+    opts+=`<div class=fb style="margin-top:8px;border-color:${draw?'var(--ln)':me2?'var(--ac)':'var(--rd)'}">
+      <p style="font-weight:600">${draw?'🤝 Không ai ghi điểm':me2?'⚔️ Bạn đúng trước – tấn công!':'💥 Đối thủ đúng trước – bạn bị đánh!'}</p>
+      <p class=ex>${q.exp}</p>
+    </div>`;
+  }else if(PVP.answered){
+    opts=`<p style="color:var(--gd);text-align:center;padding:14px;font-weight:600">⏳ Đã trả lời – chờ đối thủ...</p>`;
+  }else{
+    opts=q.opts.map((o,i)=>`<button class=o onclick="pvpAns(${i})">${'ABCD'[i]}. ${o}</button>`).join('');
+  }
+
+  app.innerHTML=H()+`
+  <div class=c style="padding:10px 12px">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px">
+      <span class=mu>Câu ${r+1}/${st.questions?.length||PVP.ROUNDS} · ${sj[1]} ${sj[0]} · ${diff}</span>
+      <span id=pvp_tc style="font-weight:700;color:var(--gd)">⏱ ${PVP.TIME}s</span>
+    </div>
+    <div style="height:6px;background:var(--tb);border-radius:4px;margin:4px 0;overflow:hidden"><i id=pvp_tb style="display:block;height:100%;width:100%;background:var(--gd);transition:width .1s linear"></i></div>
+  </div>
+  <div class=ar style="margin:8px 0">
+    <div class=sp>🧙<small>${me?.name||'Bạn'} (Bạn)<br>❤️ ${myHp}/${PVP.HP}</small>${pvpBar(myHp,'var(--ac)')}</div>
+    <div>⚔️</div>
+    <div class=sp>🧙<small>${op?.name||'Đối thủ'}<br>❤️ ${opHp}/${PVP.HP}</small>${pvpBar(opHp,'var(--rd)')}</div>
+  </div>
+  <div class=c><div class=q>${q.text}</div>${opts}</div>
+  ${logs.length?`<div style="max-height:120px;overflow-y:auto;padding:8px;background:var(--pn);border:1px solid var(--ln);border-radius:8px;font-size:.82rem;margin-top:6px">${[...logs].reverse().slice(0,6).map(l=>`<p style="color:${l.t==='ok'?'var(--ac)':l.t==='bad'?'var(--rd)':'var(--mu)';padding:2px 0}">${l.m}</p>`).join('')}</div>`:''}
+  <button class=l onclick=pvpLeave()>← Thoát</button>`;
+
+  if(!done){
+    const start=st.roundStart||Date.now();
+    PVP.timerIv=setInterval(()=>{
+      const left=Math.max(0,PVP.TIME-(Date.now()-start)/1000);
+      const tc=document.getElementById('pvp_tc'),tb=document.getElementById('pvp_tb');
+      if(tc)tc.textContent=`⏱ ${Math.ceil(left)}s`;
+      if(tb)tb.style.width=(left/PVP.TIME*100)+'%';
+      if(left<=0){clearInterval(PVP.timerIv);if(!PVP.answered)pvpAns(null)}
+    },100);
+  }
+  if(done&&PVP.state.status==='playing'){
+    setTimeout(()=>{PVP.answered=false;if(PVP.state?.status==='playing')pvpDrawBattle()},1800);
+  }
+}
+
+function pvpDrawResult(){
+  clearInterval(PVP.timerIv);pvpPollStop();
+  const st=PVP.state,p1=st.p1,p2=st.p2,w=st.winner;
+  const isMe=w===PVP.role,draw=w==='draw';
+  const logs=st.log||[];
+  app.innerHTML=H()+`
+  <div class=c style="text-align:center;border-color:var(--gd)">
+    <p style="font-size:2.5rem">${draw?'🤝':isMe?'🏆':'💀'}</p>
+    <h2 style="color:${draw?'var(--mu)':isMe?'var(--gd)':'var(--rd)'}">${draw?'Hòa!':isMe?'Bạn thắng!':'Bạn thua!'}</h2>
+  </div>
+  <div class=ar style="margin:8px 0">
+    <div class=sp style="${w==='p1'?'opacity:1':'opacity:.6'}">🧙<small style="color:var(--ac)">${p1?.name||'P1'}<br>❤️ ${Math.max(0,p1?.hp??0)}/${PVP.HP}</small>${pvpBar(Math.max(0,p1?.hp??0),'var(--ac)')}${w==='p1'?'<small style="color:var(--gd)">👑 Thắng</small>':w==='draw'?'<small>🤝 Hòa</small>':'<small style="color:var(--rd)">💀 Thua</small>'}</div>
+    <div>⚔️</div>
+    <div class=sp style="${w==='p2'?'opacity:1':'opacity:.6'}">🧙<small style="color:var(--rd)">${p2?.name||'P2'}<br>❤️ ${Math.max(0,p2?.hp??0)}/${PVP.HP}</small>${pvpBar(Math.max(0,p2?.hp??0),'var(--rd)')}${w==='p2'?'<small style="color:var(--gd)">👑 Thắng</small>':w==='draw'?'<small>🤝 Hòa</small>':'<small style="color:var(--rd)">💀 Thua</small>'}</div>
+  </div>
+  ${logs.length?`<div class=c><h2>Nhật ký</h2><div style="font-size:.85rem">${logs.map(l=>`<p style="padding:2px 0;color:${l.t==='ok'?'var(--ac)':'var(--mu)'}">${l.m}</p>`).join('')}</div></div>`:''}
+  <div class=c>
+    ${PVP.role==='p1'?`<button class=b onclick=pvpRematch()>🔄 Đánh lại</button>`:`<p class=mu>⏳ Chờ người tạo phòng...</p>`}
+    <button onclick=pvpLeave()>🏠 Về menu</button>
+  </div>`;
+  if(PVP.role==='p2')pvpPollStart();
+}
+
+/* ── Actions ── */
+async function pvpAns(idx){
+  if(PVP.answered)return;
+  if(!PVP.state||PVP.state.status!=='playing')return;
+  const r=PVP.state.round||0;
+  if(PVP.state[`r${r}_done`])return;
+  PVP.answered=true;
+  const now=Date.now(),q=PVP.state.questions?.[r];
+  const ok=idx!==null&&idx===q?.ans;
+  const ns={...PVP.state,[PVP.role]:{...PVP.state[PVP.role],ans:idx,ansTime:now,ansCorrect:ok}};
+  PVP.state=ns;pvpRender();
+  await pvpBroadcast(ns);
+  pvpTryResolve();
+}
+
+async function pvpStart(){
+  const qs=pvpPickQ(PVP.state?.subs||PVP.subs);
+  const ns={...PVP.state,status:'playing',questions:qs,round:0,roundStart:Date.now(),
+    p1:{...PVP.state.p1,hp:PVP.HP,ans:null,ansTime:null},
+    p2:{...PVP.state.p2,hp:PVP.HP,ans:null,ansTime:null},
+    log:[],winner:null};
+  for(let i=0;i<PVP.ROUNDS;i++){delete ns[`r${i}_done`];delete ns[`r${i}_winner`]}
+  PVP.answered=false;
+  await pvpBroadcast(ns);
+  pvpPollStart();
+}
+
+async function pvpRematch(){
+  const qs=pvpPickQ(PVP.state?.subs||PVP.subs);
+  const ns={...PVP.state,status:'playing',questions:qs,round:0,roundStart:Date.now(),
+    p1:{...PVP.state.p1,hp:PVP.HP,ans:null,ansTime:null},
+    p2:{...PVP.state.p2,hp:PVP.HP,ans:null,ansTime:null},
+    log:[],winner:null};
+  for(let i=0;i<PVP.ROUNDS;i++){delete ns[`r${i}_done`];delete ns[`r${i}_winner`]}
+  PVP.answered=false;
+  await pvpBroadcast(ns);
+  pvpPollStart();
+}
+
+function pvpLeave(){
+  pvpPollStop();clearInterval(PVP.timerIv);
+  if(PVP.peer&&PVP.room)pvpApi('/api/room',{peer:PVP.peer,tok:PVP.tok,room:PVP.room,op:'leave'});
+  PVP.state=null;PVP.room=null;PVP.role=null;PVP.answered=false;
+  home();
+}
+
+/* ── Màn hình PvP Home ── */
+function pvpHome(){
+  if(B)clearInterval(B.iv);B=null;
+  app.innerHTML=H()+`<div class=c style="background:linear-gradient(135deg,var(--pn),var(--ac)11,var(--pn));border:2px solid var(--ac)">
+    <h1 style="text-align:center;font-size:2.5rem;margin:0;text-shadow:0 2px 8px var(--ac)44">⚔️ Đấu Trường PvP ⚔️</h1>
+    <p style="text-align:center;font-size:1.1rem;margin:8px 0">Ai trả lời <b style="color:var(--ac)">đúng nhanh hơn</b> → Đánh đối thủ!</p>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;margin:12px 0;padding:12px;background:var(--bg);border-radius:8px">
+      <div><div style="font-size:2rem">🎯</div><small>${PVP.ROUNDS} câu hỏi</small></div>
+      <div><div style="font-size:2rem">❤️</div><small>${PVP.HP} HP mỗi người</small></div>
+      <div><div style="font-size:2rem">⚡</div><small>Nhanh +30% DMG</small></div>
+    </div>
+  </div>
+  <div class=c>
+    <h2>🧙 Thông tin chiến binh</h2>
+    <input id=pvp_nm placeholder="Nhập tên của bạn…" value="${PVP.name}" maxlength=20 style="font-size:1.1rem;padding:12px">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px">
+      <button class=b onclick=pvpCreate() style="padding:14px;font-size:1.05rem">🏠 Tạo phòng</button>
+      <button class=b onclick=pvpJoinUI() style="padding:14px;font-size:1.05rem">🔑 Vào phòng</button>
+    </div>
+  </div>
+  <div class=c>
+    <h2>📖 Luật chơi</h2>
+    <div style="display:grid;gap:8px">
+      <div style="display:flex;gap:8px;align-items:start"><div style="min-width:28px;height:28px;background:var(--ac);color:var(--bg);border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700">1</div><div>Người tạo chọn <b>môn học</b>, nhận <b>mã phòng</b> chia sẻ</div></div>
+      <div style="display:flex;gap:8px;align-items:start"><div style="min-width:28px;height:28px;background:var(--ac);color:var(--bg);border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700">2</div><div>Đối thủ nhập mã để vào phòng đấu</div></div>
+      <div style="display:flex;gap:8px;align-items:start"><div style="min-width:28px;height:28px;background:var(--ac);color:var(--bg);border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700">3</div><div>Mỗi câu <b>${PVP.TIME}s</b>: ai đúng nhanh hơn → gây sát thương</div></div>
+      <div style="display:flex;gap:8px;align-items:start"><div style="min-width:28px;height:28px;background:var(--ac);color:var(--bg);border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700">4</div><div>Nhiều dạng câu hỏi: trắc nghiệm, đúng/sai, điền, ghép đôi, sắp xếp</div></div>
+      <div style="display:flex;gap:8px;align-items:start"><div style="min-width:28px;height:28px;background:var(--ac);color:var(--bg);border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700">5</div><div>Hết ${PVP.ROUNDS} câu hoặc ai về 0 HP → kết thúc</div></div>
+    </div>
+  </div>
+  <button class=l onclick=home()>← Menu chính</button>`;
+}
+
+function pvpCreate(){
+  PVP.name=document.getElementById('pvp_nm')?.value.trim()||'Người chơi';
+  app.innerHTML=H()+`<div class=c>
+    <h2>Chọn môn học</h2>
+    <div class=g2 id=pvp_sj>${SJ.map((s,i)=>`<button class="${PVP.subs.includes(i)?'b':'o'}" style="text-align:center" onclick="pvpTogSub(${i})" id="psj${i}">${s[1]} ${s[0]}<br><small>${PQS.filter(q=>q[0]===i).length} câu</small></button>`).join('')}</div>
+    <p class=mu id=pvp_sc>Đã chọn: ${PVP.subs.length} môn</p>
+    <button class=b onclick=pvpDoCreate() style="margin-top:8px">✅ Tạo phòng</button>
+    <button class=l onclick=pvpHome()>← Quay lại</button>
+  </div>`;
+}
+
+function pvpTogSub(i){
+  if(PVP.subs.includes(i)){if(PVP.subs.length<=1)return;PVP.subs=PVP.subs.filter(x=>x!==i)}
+  else PVP.subs.push(i);
+  SJ.forEach((_,j)=>{const b=document.getElementById('psj'+j);if(b){b.className=PVP.subs.includes(j)?'b':'o'}});
+  const sc=document.getElementById('pvp_sc');if(sc)sc.textContent=`Đã chọn: ${PVP.subs.length} môn`;
+}
+
+async function pvpDoCreate(){
+  app.innerHTML=H()+`<div class=c><p class=mu>⏳ Đang tạo phòng...</p></div>`;
+  if(!await pvpHello()){app.innerHTML=H()+`<div class=c><p style="color:var(--rd)">❌ Không kết nối được server!</p><button onclick=pvpHome()>Quay lại</button></div>`;return}
+  const code=(Math.random().toString(36).slice(2,8)).toUpperCase();
+  PVP.room='pvp_'+code;PVP.role='p1';
+  await pvpApi('/api/room',{peer:PVP.peer,tok:PVP.tok,room:PVP.room,op:'join'});
+  PVP.state={status:'waiting',subs:[...PVP.subs],
+    p1:{name:PVP.name,hp:PVP.HP,ans:null,ansTime:null},p2:null,
+    round:0,questions:[],log:[],winner:null,roundStart:null};
+  await pvpEmit('pvp_state',PVP.state);
+  pvpPollStart();
+  pvpDrawWait();
+}
+
+function pvpJoinUI(){
+  PVP.name=document.getElementById('pvp_nm')?.value.trim()||'Người chơi';
+  app.innerHTML=H()+`<div class=c>
+    <h2>🔑 Vào phòng</h2>
+    <input id=pvp_rc placeholder="Nhập mã phòng…" maxlength=10 style="text-transform:uppercase;font-size:1.2rem;letter-spacing:.2em">
+    <button class=b onclick=pvpDoJoin() style="margin-top:8px">🚀 Vào</button>
+    <button class=l onclick=pvpHome()>← Quay lại</button>
+  </div>`;
+  const inp=document.getElementById('pvp_rc');
+  if(inp)inp.addEventListener('keydown',e=>{if(e.key==='Enter')pvpDoJoin()});
+}
+
+async function pvpDoJoin(){
+  const code=(document.getElementById('pvp_rc')?.value||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if(code.length<4){alert('Mã phòng không hợp lệ!');return}
+  app.innerHTML=H()+`<div class=c><p class=mu>⏳ Đang vào phòng ${code}...</p></div>`;
+  if(!await pvpHello()){app.innerHTML=H()+`<div class=c><p style="color:var(--rd)">❌ Không kết nối được server!</p><button onclick=pvpHome()>Quay lại</button></div>`;return}
+  PVP.room='pvp_'+code;PVP.role='p2';
+  const r=await pvpApi('/api/room',{peer:PVP.peer,tok:PVP.tok,room:PVP.room,op:'join'});
+  if(r.error){alert('❌ Phòng không tồn tại hoặc đã đầy!');return pvpJoinUI()}
+  pvpPollStart();
+  await pvpEmit('pvp_p2join',{name:PVP.name});
+  app.innerHTML=H()+`<div class=c><p class=mu>⏳ Đã vào phòng – chờ người tạo phòng bắt đầu...</p></div>`;
+}
+
+<script src="pvp-enhanced.js"></script>
+</body></html>
