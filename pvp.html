@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Đấu Trường Tri Thức – PvP</title>
+<style>
+:root{--bg:#0d1117;--pn:#161b22;--pn2:#21262d;--ink:#e6edf3;--mu:#8b949e;--ac:#238636;--gd:#d29922;--gd2:#e3b341;--rd:#da3633;--rd2:#f85149;--bl:#1f6feb;--bl2:#388bfd;--ln:#30363d;--p1:#ff7b72;--p2:#79c0ff;color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,sans-serif}
+h1{font-size:1.7rem;font-family:Georgia,serif;background:linear-gradient(135deg,var(--gd2),var(--p1));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+h2{font-size:1.1rem;color:var(--gd2);margin:.4rem 0}
+.w{max-width:820px;margin:auto;padding:14px}
+.top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;padding:8px 0 12px;border-bottom:1px solid var(--ln);margin-bottom:12px}
+.top b{background:linear-gradient(90deg,var(--gd2),#ff9f43);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.c{background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:16px;margin:10px 0}
+.c2{background:var(--pn2);border:1px solid var(--ln);border-radius:10px;padding:12px;margin:8px 0}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--ln);padding:9px 16px;margin:3px;background:var(--pn2);color:var(--ink);transition:border-color .15s}
+button:hover:not(:disabled){border-color:var(--bl2)}
+button:disabled{opacity:.4;cursor:not-allowed}
+.b{background:var(--ac);color:#fff;border-color:var(--ac);font-weight:600}
+.b:hover:not(:disabled){background:#2ea043}
+.bl{background:var(--bl);color:#fff;border-color:var(--bl2)}
+.bl:hover:not(:disabled){background:var(--bl2)}
+.rd{background:var(--rd);color:#fff;border-color:var(--rd2)}
+.l{background:none;color:var(--mu);border:0;padding:4px 0}
+.o{display:block;width:100%;text-align:left;background:var(--pn2);color:var(--ink);margin:5px 0;padding:11px 14px}
+.o:hover:not(:disabled){border-color:var(--bl2)}
+.o.sel{border-color:var(--gd2)!important;background:#2d2208;color:var(--gd2);font-weight:600}
+.o.correct{border-color:var(--ac)!important;background:#0d2818}
+.o.wrong{border-color:var(--rd)!important;background:#2d0d0d;opacity:.7}
+input{font:inherit;padding:9px 12px;border-radius:8px;border:1px solid var(--ln);background:var(--pn2);color:var(--ink);width:min(280px,70%)}
+input:focus{outline:2px solid var(--bl2)}
+small,.mu{color:var(--mu);font-size:.85rem}
+.bar{height:12px;background:var(--pn2);border-radius:6px;overflow:hidden;margin:5px 0;border:1px solid var(--ln)}
+.bar i{display:block;height:100%;border-radius:6px;transition:width .4s}
+.hp1 i{background:linear-gradient(90deg,#c0392b,var(--p1))}
+.hp2 i{background:linear-gradient(90deg,#1a6fba,var(--p2))}
+.arena{display:grid;grid-template-columns:1fr 48px 1fr;gap:10px;align-items:start;margin:12px 0}
+.fighter{background:var(--pn2);border:2px solid var(--ln);border-radius:12px;padding:14px;text-align:center;transition:border-color .3s}
+.fighter.me{border-color:#ffffff20}
+.fighter.hit{animation:sh .35s}
+.vs{font-size:1.8rem;text-align:center;align-self:center;line-height:1}
+@keyframes sh{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+.ava{font-size:3.2rem;line-height:1.1;display:block;margin-bottom:4px}
+.ava.atk{animation:atk .3s}
+@keyframes atk{50%{transform:scale(1.25)}}
+.qbox{background:linear-gradient(135deg,var(--pn),var(--pn2));border:1px solid var(--ln);border-radius:12px;padding:16px;margin:10px 0}
+.tbar-wrap{height:6px;background:var(--pn2);border-radius:4px;margin-bottom:12px;overflow:hidden}
+.tbar-wrap i{display:block;height:100%;background:linear-gradient(90deg,var(--gd),var(--rd2));border-radius:4px;transition:width .1s linear}
+.qtext{font-size:1.1rem;font-weight:500;margin:8px 0 14px}
+.badge{display:inline-block;padding:2px 9px;border-radius:10px;font-size:.75rem;font-weight:600}
+.bg{background:#0d2818;color:#56d364;border:1px solid var(--ac)}
+.bmu{background:var(--pn2);color:var(--mu);border:1px solid var(--ln)}
+.bgd{background:#2d2208;color:var(--gd2);border:1px solid var(--gd)}
+.brd{background:#2d0d0d;color:var(--rd2);border:1px solid var(--rd)}
+.room-code{font-size:2.4rem;font-weight:900;letter-spacing:.3em;color:var(--gd2);text-align:center;padding:14px;background:var(--pn2);border-radius:10px;border:1px dashed var(--gd);margin:10px 0;cursor:pointer}
+.room-code:hover{background:#2d2208}
+.sj-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:10px 0}
+.sj-btn{display:flex;flex-direction:column;align-items:center;gap:3px;padding:11px 6px;border-radius:10px;border:2px solid var(--ln);background:var(--pn2);cursor:pointer;transition:border-color .15s;font:inherit;color:var(--ink)}
+.sj-btn:hover{border-color:var(--bl2)}
+.sj-btn.on{border-color:var(--gd2);background:#2d2208}
+.sj-btn .ic{font-size:1.6rem}
+.sj-btn .nm{font-size:.8rem;font-weight:600}
+.sj-btn .ct{font-size:.7rem;color:var(--mu)}
+.log{max-height:140px;overflow-y:auto;padding:8px;background:var(--pn);border:1px solid var(--ln);border-radius:8px;font-size:.82rem;margin-top:8px}
+.log p{padding:2px 0;border-bottom:1px solid #ffffff08}
+.log .ok{color:#56d364}.log .bad{color:var(--rd2)}.log .info{color:var(--mu)}
+.pulse{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--gd2);animation:pulse 1.2s infinite}
+@keyframes pulse{50%{transform:scale(1.6);opacity:.5}}
+.res-banner{text-align:center;padding:28px;background:linear-gradient(135deg,#2d2208,#161b22);border:2px solid var(--gd);border-radius:16px;margin:12px 0}
+.crown{font-size:3rem;animation:bob 1.5s ease-in-out infinite;display:block}
+@keyframes bob{50%{transform:translateY(-6px)}}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 0;border-bottom:1px solid var(--ln)}
+.row:last-child{border:0}
+.dmg{position:absolute;top:-4px;left:50%;transform:translateX(-50%);font-size:1.1rem;font-weight:700;color:var(--rd2);pointer-events:none;animation:fly .9s forwards;white-space:nowrap}
+@keyframes fly{to{transform:translateX(-50%) translateY(-38px);opacity:0}}
+.fighter{position:relative}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%) translateY(70px);background:var(--pn);border:1px solid var(--gd);border-radius:10px;padding:9px 20px;font-weight:600;color:var(--gd2);transition:transform .3s;z-index:99;white-space:nowrap}
+#toast.show{transform:translateX(-50%) translateY(0)}
+@media(max-width:560px){.arena{grid-template-columns:1fr;}.vs{display:none}h1{font-size:1.3rem}}
+</style>
+</head>
+<body>
+<div class="w" id="app"></div>
+<div id="toast"></div>
+<script>
+'use strict';
+/* ═══════════════════════════════════════════
+   CONFIG – tự động lấy từ cùng origin
+   ═══════════════════════════════════════════ */
+const BASE = location.origin; // https://dau-truong-tri-thuc-244i.onrender.com
+
+/* ═══════════════════════════════════════════
+   MÔN HỌC
+   ═══════════════════════════════════════════ */
+const SJ=[
+  ["Toán học","📐",0],["Vật lí","⚡",1],["Hóa học","⚗️",2],
+  ["Sinh học","🌿",3],["Lịch sử","🏺",4],["Ngữ văn","📜",5],
+  ["Tin học","💻",6],["Kiến thức chung","🌍",7]
+];
+
+/* ═══════════════════════════════════════════
+   NGÂN HÀNG CÂU HỎI PvP (trắc nghiệm 4 đáp án)
+   [môn, độ_khó, câu, [A,B,C,D], đáp_án_index, giải_thích]
+   ═══════════════════════════════════════════ */
+const TF=["Đúng","Sai"];
+const Q=[
+// TOÁN (0)
+[0,1,"Hoành độ đỉnh của y=x²−4x+3 là:",["1","2","3","4"],1,"x=4/2=2."],
+[0,1,"cos 120° bằng:",["−1/2","1/2","−√3/2","√3/2"],0,"cos120°=−1/2."],
+[0,1,"Mệnh đề "Mọi số chẵn chia hết cho 4" là:",TF,1,"Số 2 chẵn nhưng không chia hết cho 4."],
+[0,2,"Tập nghiệm |x−1|<2 là:",["(−1;3)","(−3;1)","(1;3)","(−1;1)"],0,"−1<x<3."],
+[0,2,"A={1;2;3}, B={2;3;4}. A∩B có mấy phần tử?",["1","2","3","4"],1,"{2;3} có 2 phần tử."],
+[0,2,"Tổng hai nghiệm của x²−5x+6=0:",["3","4","5","6"],2,"Vi-ét: x₁+x₂=5."],
+[0,3,"Số nghiệm thực của x²+1=0:",["0","1","2","Vô số"],0,"x²+1≥1>0, vô nghiệm."],
+[0,3,"Tập xác định y=√(x−2):",["[2;+∞)","(2;+∞)","(−∞;2]","ℝ"],0,"x≥2."],
+[0,2,"Trục đối xứng của y=−2x²+8x−1:",["x=1","x=2","x=4","x=−2"],1,"x=8/4=2."],
+[0,1,"a=5, b=12, c=13 là tam giác:",["Vuông","Nhọn","Tù","Đều"],0,"5²+12²=13²."],
+// VẬT LÍ (1)
+[1,1,"Đơn vị gia tốc hệ SI:",["m/s","m/s²","N","J"],1,"m/s²."],
+[1,1,"Định luật II Newton:",["F=ma","F=mv","F=m/a","F=a/m"],0,"F=ma."],
+[1,1,"Động năng tỉ lệ thuận với vận tốc.",TF,1,"Wđ=½mv², tỉ lệ bình phương."],
+[1,2,"Rơi tự do 20 m (g=10). Thời gian:",["1 s","2 s","3 s","4 s"],1,"t=√(2·20/10)=2 s."],
+[1,2,"Vật 2 kg, v=3 m/s. Động năng:",["6 J","9 J","12 J","18 J"],1,"½·2·9=9 J."],
+[1,3,"F=12 N, f=4 N, m=2 kg. Gia tốc:",["2","4","6","8"],1,"a=(12−4)/2=4 m/s²."],
+[1,3,"Ném lên v₀=10 m/s (g=10). h_max:",["3 m","5 m","10 m","20 m"],1,"h=100/20=5 m."],
+[1,1,"P=mg, m=3 kg, g=10. P=?",["10 N","20 N","30 N","40 N"],2,"P=30 N."],
+[1,2,"72 km/h = ? m/s",["15","18","20","24"],2,"72/3,6=20."],
+[1,2,"Chuyển động thẳng đều:",["Vận tốc không đổi","Gia tốc≠0","v∝t²","v tăng đều"],0,"Vận tốc không đổi."],
+// HÓA HỌC (2)
+[2,1,"Z bằng số hạt:",["Proton","Nơtron","P+N","N+e"],0,"Z=số proton."],
+[2,1,"Na (Z=11) lớp ngoài cùng mấy e?",["1","2","3","4"],0,"3s¹: 1 electron."],
+[2,2,"Liên kết trong NaCl:",["Ion","CHT không cực","CHT phân cực","Kim loại"],0,"Na⁺ và Cl⁻."],
+[2,2,"Trong chu kì, từ trái sang phải, độ âm điện:",["Tăng","Giảm","Không đổi","Tăng rồi giảm"],0,"Tăng dần."],
+[2,2,"Số OXH của Mn trong KMnO₄:",["−2","+5","+7","+4"],2,"+1+x−8=0 → x=+7."],
+[2,1,"Hạt điện âm trong nguyên tử:",["Electron","Proton","Nơtron","Hạt nhân"],0,"Electron."],
+[2,3,"Lớp 1 chứa tối đa:",["2","4","8","18"],0,"2n²=2."],
+[2,2,"Chất nhường electron:",["Chất khử","Chất OXH","Axit","Bazơ"],0,"Chất khử."],
+[2,1,"H₂O có công thức:",["HO","H₂O","H₂O₂","OH"],1,"2H và 1O."],
+[2,2,"Cl thuộc nhóm:",["IA","IIA","VIIA","VIII"],2,"Halogen VIIA."],
+// SINH (3)
+[3,1,"Đơn vị cấu tạo cơ bản của sự sống:",["Tế bào","Mô","Cơ quan","Phân tử"],0,"Tế bào."],
+[3,1,"'Nhà máy năng lượng' tế bào:",["Ti thể","Lục lạp","Ribosome","Lysosome"],0,"Ti thể tạo ATP."],
+[3,1,"Nhân sơ có nhân hoàn chỉnh.",TF,1,"Không có màng nhân."],
+[3,2,"Đơn phân protein:",["Amino acid","Nucleotide","Glucose","Acid béo"],0,"Amino acid."],
+[3,2,"Enzyme bản chất:",["Protein","Lipid","Carb","Khoáng"],0,"Protein."],
+[3,3,"1 tế bào nguyên phân 3 lần tạo:",["4","6","8","16"],2,"2³=8."],
+[3,2,"DNA nhân thực cấu trúc:",["Hai mạch xoắn kép","Một mạch","Ba mạch","Vòng"],0,"Xoắn kép."],
+[3,1,"Bào quan chứa diệp lục:",["Lục lạp","Ti thể","Ribosome","Nhân"],0,"Lục lạp."],
+[3,2,"Sản phẩm chính quang hợp:",["Glucose+O₂","CO₂+H₂O","ATP+CO₂","Protein"],0,"C₆H₁₂O₆+O₂."],
+[3,2,"Ribosome chức năng:",["Tổng hợp protein","Hô hấp","Quang hợp","Phân chia"],0,"Dịch mã."],
+// LỊCH SỬ (4)
+[4,1,"Chữ Ai Cập cổ:",["Tượng hình","Hình nêm","Phạn","Latinh"],0,"Chữ tượng hình."],
+[4,1,"Nhà nước Văn Lang đứng đầu:",["Hùng Vương","An Dương Vương","Triệu Đà","Hai Bà Trưng"],0,"Vua Hùng."],
+[4,2,"Văn Miếu 1070 dưới triều:",["Lý","Trần","Lê sơ","Nguyễn"],0,"Lý Thánh Tông."],
+[4,2,"Kim tự tháp – văn minh:",["Ai Cập cổ","Hy Lạp","La Mã","Ấn Độ"],0,"Pharaoh Ai Cập."],
+[4,3,"Trận Bạch Đằng 1288 do ai chỉ huy?",["Trần Hưng Đạo","Lê Lợi","Ngô Quyền","Quang Trung"],0,"Trần Hưng Đạo."],
+[4,1,"Vạn Lý Trường Thành:",["Trung Quốc","Nhật Bản","Hàn Quốc","Mông Cổ"],0,"Trung Quốc."],
+[4,2,"Olympic cổ đại tổ chức ở:",["Olympia","Athens","Sparta","Rome"],0,"Olympia, Hy Lạp."],
+[4,3,"Khởi nghĩa Lam Sơn thắng:",["1418","1427","1288","1789"],1,"Lê Lợi 1427."],
+[4,2,"Luật Hồng Đức – triều:",["Lê sơ","Lý","Trần","Nguyễn"],0,"Lê Thánh Tông."],
+[4,1,"Chữ hình nêm – văn minh:",["Lưỡng Hà","Ai Cập","Ấn Độ","Trung Hoa"],0,"Sumer, Lưỡng Hà."],
+// NGỮ VĂN (5)
+[5,1,"Tác giả Truyện Kiều:",["Nguyễn Du","Nguyễn Trãi","Nguyễn Khuyến","Hồ Xuân Hương"],0,"Nguyễn Du."],
+[5,1,"Truyện Kiều viết bằng:",["Chữ Nôm","Chữ Hán","Quốc ngữ","Phạn"],0,"Chữ Nôm."],
+[5,2,"Bình Ngô đại cáo – tác giả:",["Nguyễn Trãi","Lê Thánh Tông","Nguyễn Du","Nguyễn Khuyến"],0,"Nguyễn Trãi 1428."],
+[5,2,"Hịch tướng sĩ – thể loại:",["Hịch","Cáo","Phú","Chiếu"],0,"Hịch."],
+[5,1,"Thể thơ 6 và 8 tiếng xen kẽ:",["Lục bát","Thất ngôn","Song thất","Ngũ ngôn"],0,"Lục bát."],
+[5,3,"Tác giả Cung oán ngâm khúc:",["Nguyễn Gia Thiều","Đặng Trần Côn","Nguyễn Du","Cao Bá Quát"],0,"Nguyễn Gia Thiều."],
+[5,1,"Nam quốc sơn hà là:",["Tuyên ngôn độc lập đầu tiên","Thơ tình","Ca dao","Phú"],0,"Khẳng định chủ quyền."],
+[5,2,"Tác giả bài Tỏ lòng:",["Phạm Ngũ Lão","Nguyễn Trãi","Trần Quang Khải","Lý Thường Kiệt"],0,"Phạm Ngũ Lão."],
+[5,2,"Luận điểm văn nghị luận:",["Ý kiến chính","Dẫn chứng","Kết luận","Mở bài"],0,"Quan điểm chính."],
+[5,1,"Nhân hóa là:",["Gọi/tả sự vật bằng từ dùng cho người","So sánh","Ẩn dụ","Điệp từ"],0,"Gần gũi, sinh động."],
+// TIN HỌC (6)
+[6,1,"1 byte = ? bit",["4","8","16","32"],1,"8 bit."],
+[6,1,"'Bộ não' máy tính:",["CPU","RAM","Ổ cứng","Màn hình"],0,"CPU."],
+[6,2,"1010₂ = ? (hệ 10)",["8","10","12","16"],1,"8+2=10."],
+[6,2,"RAM mất dữ liệu khi tắt máy.",TF,0,"RAM khả biến."],
+[6,2,"Hệ nhị phân dùng:",["0 và 1","0–7","0–9","1–9"],0,"Cơ số 2."],
+[6,1,"Hệ điều hành:",["Windows","Word","Chrome","Zoom"],0,"Windows."],
+[6,2,"13 ở hệ nhị phân:",["1101","1011","1110","1001"],0,"8+4+1=13."],
+[6,1,"WWW = ?",["World Wide Web","Wide World Window","Web World Wide","World Web Window"],0,"World Wide Web."],
+[6,3,"Python: s=0;for i in range(1,4):s+=i*i → s=?",["12","14","15","16"],1,"1+4+9=14."],
+[6,1,"Bit nhận giá trị:",["0 hoặc 1","0–9","0–7","1–9"],0,"Chỉ 0 hoặc 1."],
+// KIẾN THỨC CHUNG (7)
+[7,1,"Thủ đô Nhật Bản:",["Tokyo","Seoul","Beijing","Bangkok"],0,"Tokyo."],
+[7,1,"Đại dương lớn nhất:",["Thái Bình Dương","Đại Tây Dương","Ấn Độ Dương","Bắc Băng Dương"],0,"Thái Bình Dương."],
+[7,1,"Núi cao nhất Việt Nam:",["Fansipan","Pú Si Lung","Bạch Mã","Langbiang"],0,"Fansipan 3147m."],
+[7,2,"Mỗi đội bóng đá có:",["9","10","11","12"],2,"11 cầu thủ."],
+[7,1,"Tác giả 'Những người khốn khổ':",["Victor Hugo","Dumas","Balzac","Zola"],0,"Victor Hugo."],
+[7,2,"Cách mạng Pháp:",["1776","1789","1848","1917"],1,"1789."],
+[7,1,"Hành tinh gần Mặt Trời nhất:",["Sao Thủy","Sao Kim","Trái Đất","Sao Hỏa"],0,"Sao Thủy."],
+[7,2,"Dãy Fibonacci …5,8,… tiếp theo:",["11","12","13","14"],2,"5+8=13."],
+[7,1,"Piano tiêu chuẩn mấy phím?",["72","80","88","96"],2,"88 phím."],
+[7,1,"1 tá = ?",["10","12","15","20"],1,"12 cái."],
+[7,2,"Khí nhà kính chủ yếu từ nhiên liệu hóa thạch:",["CO₂","O₂","N₂","H₂"],0,"Carbon dioxide."],
+[7,1,"Mona Lisa – họa sĩ:",["Leonardo da Vinci","Michelangelo","Raphael","Botticelli"],0,"Leonardo da Vinci."],
+[7,2,"Thế chiến I bắt đầu:",["1912","1914","1916","1918"],1,"1914."],
+[7,1,"Bill Gates đồng sáng lập:",["Microsoft","Apple","Google","Amazon"],0,"Microsoft 1975."],
+[7,1,"Tiền tệ Nhật Bản:",["Yên","Won","Nhân dân tệ","Baht"],0,"Đồng yên (JPY)."],
+];
+
+/* ═══════════════════════════════════════════
+   HẰNG SỐ GAME
+   ═══════════════════════════════════════════ */
+const HP_MAX=100, DMG_BASE=18, Q_TIME=15, ROUNDS=10;
+
+/* ═══════════════════════════════════════════
+   STATE CLIENT
+   ═══════════════════════════════════════════ */
+const $=s=>document.querySelector(s);
+const app=$('#app');
+let myName='', myPeer=null, myTok=null, myUid=null;
+let roomName=null, myRole=null; // 'p1' | 'p2'
+let pollSince=0, pollActive=false;
+let gameState=null;
+let timerIv=null, answered=false;
+let selectedSubs=[0,1,2,3,4,5,6];
+
+/* ─── uid/tok persistent ─── */
+function getMyUid(){
+  let u=localStorage.getItem('pvp_uid');
+  if(!u){u=Math.random().toString(36).slice(2,10)+Date.now().toString(36);localStorage.setItem('pvp_uid',u)}
+  return u;
+}
+function getMyTok(){
+  let t=localStorage.getItem('pvp_tok');
+  if(!t){t=Array.from(crypto.getRandomValues(new Uint8Array(16))).map(b=>b.toString(16).padStart(2,'0')).join('');localStorage.setItem('pvp_tok',t)}
+  return t;
+}
+
+/* ─── Toast ─── */
+function toast(msg,ms=2600){
+  const t=$('#toast');t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),ms);
+}
+
+/* ═══════════════════════════════════════════
+   API HELPERS
+   ═══════════════════════════════════════════ */
+async function api(path,body=null){
+  try{
+    const opt=body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{method:'GET'};
+    const r=await fetch(BASE+path,opt);
+    return await r.json();
+  }catch(e){return{error:String(e)}}
+}
+
+async function hello(){
+  myUid=getMyUid(); myTok=getMyTok();
+  const r=await api('/api/hello',{uid:myUid,tok:myTok,tab:'pvp'});
+  if(r.error){toast('⚠️ Không kết nối được server: '+r.error);return false}
+  myPeer=r.peer;
+  return true;
+}
+
+async function joinRoom(name){
+  return api('/api/room',{peer:myPeer,tok:myTok,room:name,op:'join'});
+}
+
+async function emit(topic,data){
+  return api('/api/room',{peer:myPeer,tok:myTok,room:roomName,op:'emit',topic,data});
+}
+
+async function setPresence(obj){
+  return api('/api/room',{peer:myPeer,tok:myTok,room:roomName,op:'presence',presence:obj});
+}
+
+/* ─── Long-poll loop ─── */
+function startPoll(){
+  if(pollActive) return;
+  pollActive=true;
+  doPoll();
+}
+function stopPoll(){pollActive=false}
+
+async function doPoll(){
+  if(!pollActive||!myPeer) return;
+  const r=await api(`/api/poll?peer=${encodeURIComponent(myPeer)}&tok=${myTok}&since=${pollSince}`);
+  if(r.events){
+    r.events.forEach(handleEvent);
+    if(r.next) pollSince=r.next;
+  }
+  if(pollActive) setTimeout(doPoll,100);
+}
+
+function handleEvent(ev){
+  if(ev.k==='msg'){
+    const {topic,data}=ev;
+    if(topic==='state') onStateUpdate(data);
+  }
+}
+
+/* ═══════════════════════════════════════════
+   GAME LOGIC
+   ═══════════════════════════════════════════ */
+function rand(n){return Math.floor(Math.random()*n)}
+
+function pickQuestions(subs){
+  const pool=Q.filter(q=>subs.includes(q[0])&&Array.isArray(q[3])&&q[3].length===4);
+  const used=new Set(); const qs=[];
+  for(let i=0;i<ROUNDS&&used.size<pool.length;i++){
+    let q,tries=0;
+    do{q=pool[rand(pool.length)];tries++}while(used.has(pool.indexOf(q))&&tries<50);
+    used.add(pool.indexOf(q));
+    // xáo đáp án
+    const opts=q[3].map((t,i)=>({t,i})).sort(()=>Math.random()-.5);
+    const correctNew=opts.findIndex(o=>o.i===q[4]);
+    qs.push({sub:q[0],diff:q[1],text:q[2],opts:opts.map(o=>o.t),ans:correctNew,exp:q[5]});
+  }
+  return qs;
+}
+
+/* ─── Gửi state mới cho cả phòng ─── */
+async function broadcastState(state){
+  gameState=state;
+  await emit('state',state);
+  renderGame(); // render cho bản thân ngay
+}
+
+function onStateUpdate(state){
+  gameState=state;
+  renderGame();
+}
+
+/* ─── Xử lý kết quả vòng khi cả hai đã trả lời ─── */
+function tryResolve(){
+  if(!gameState||gameState.status!=='playing') return;
+  const r=gameState.round;
+  if(gameState[`r${r}_done`]) return;
+  const p1=gameState.p1, p2=gameState.p2;
+  if(p1.ans===null||p2.ans===null) return; // chờ người còn lại
+
+  const q=gameState.questions[r];
+  const p1ok=p1.ans===q.ans, p2ok=p2.ans===q.ans;
+  let winner='draw';
+  if(p1ok&&p2ok) winner=p1.ansTime<=p2.ansTime?'p1':'p2';
+  else if(p1ok) winner='p1';
+  else if(p2ok) winner='p2';
+
+  let newP1hp=p1.hp, newP2hp=p2.hp;
+  const logs=[...(gameState.log||[])];
+
+  if(winner!=='draw'){
+    const winP=gameState[winner];
+    const startMs=gameState.roundStart||0;
+    const elapsed=(winP.ansTime-startMs)/1000;
+    const fast=elapsed<Q_TIME/2;
+    const diffMul=[1,1.4,1.9][q.diff-1]||1;
+    const dmg=Math.round(DMG_BASE*diffMul*(fast?1.3:1));
+    if(winner==='p1') newP2hp=Math.max(0,newP2hp-dmg);
+    else newP1hp=Math.max(0,newP1hp-dmg);
+    const wn=gameState[winner].name, ln=gameState[winner==='p1'?'p2':'p1'].name;
+    logs.push({t:'ok',m:`⚔️ ${wn} đúng trước → gây ${dmg} ST cho ${ln}${fast?' ⚡':''}`});
+  }else{
+    logs.push({t:'info',m:`Vòng ${r+1}: không ai ghi điểm.`});
+  }
+
+  const next=r+1;
+  const totalQ=gameState.questions.length;
+  const done=next>=totalQ||newP1hp<=0||newP2hp<=0;
+
+  const newState={
+    ...gameState,
+    [`r${r}_done`]:true,
+    [`r${r}_winner`]:winner,
+    p1:{...p1,hp:newP1hp,ans:null,ansTime:null},
+    p2:{...p2,hp:newP2hp,ans:null,ansTime:null},
+    log:logs.slice(-20),
+    round:done?r:next,
+    roundStart:done?gameState.roundStart:Date.now(),
+    status:done?'done':'playing',
+    winner:done?(newP1hp>newP2hp?'p1':newP2hp>newP1hp?'p2':'draw'):null,
+  };
+
+  broadcastState(newState);
+}
+
+/* ═══════════════════════════════════════════
+   RENDER
+   ═══════════════════════════════════════════ */
+function H(){
+  return `<div class="top"><b>⚔️ Đấu Trường Tri Thức – PvP</b><a href="/" style="color:var(--mu);text-decoration:none;font-size:.85rem">← Solo</a></div>`;
+}
+
+function renderHP(hp,pid){
+  return`<div class="bar ${pid==='p1'?'hp1':'hp2'}"><i style="width:${Math.max(0,hp/HP_MAX*100)}%"></i></div>`;
+}
+
+function renderGame(){
+  if(!gameState) return;
+  if(gameState.status==='done') return renderResult();
+  if(gameState.status==='waiting'||gameState.status==='ready') return renderWaiting(gameState);
+  if(gameState.status==='playing') return renderBattle();
+}
+
+/* ─── Phòng chờ ─── */
+function renderWaiting(state){
+  const p1=state?.p1, p2=state?.p2;
+  const code=roomName.replace('pvp_','');
+  app.innerHTML=H()+`
+  <div class="c">
+    <h2>🏠 Phòng chờ</h2>
+    <div class="room-code" title="Click để copy" onclick="copyCode('${code}')">${code}</div>
+    <p class="mu" style="text-align:center">👆 Click vào mã để copy – chia sẻ cho bạn bè</p>
+  </div>
+  <div class="c">
+    <div class="row"><span>🧙 <b style="color:var(--p1)">${p1?.name||'...'}</b>${myRole==='p1'?' <span class="badge bgd">Bạn</span>':''}</span><span class="badge bg">✅ Trong phòng</span></div>
+    <div class="row"><span>🧙 <b style="color:var(--p2)">${p2?.name||'Chờ...'}</b>${myRole==='p2'?' <span class="badge bgd">Bạn</span>':''}</span>
+      <span class="${p2?'badge bg':'badge bmu'}">${p2?'✅ Đã vào':'<span class="pulse"></span> Chờ'}</span></div>
+    <div class="c2 mu" style="margin-top:10px"><b>Môn học:</b> ${(state.subs||[]).map(i=>{const s=SJ.find(x=>x[2]===i);return s?s[1]+' '+s[0]:''}).join(' · ')}</div>
+    <div style="margin-top:12px" id="start-area">
+      ${myRole==='p1'&&p1&&p2
+        ?`<button class="b" onclick="startMatch()">🚀 Bắt đầu trận!</button>`
+        :myRole==='p2'&&p2
+        ?`<p class="mu"><span class="pulse"></span> Chờ người tạo phòng bắt đầu...</p>`
+        :`<p class="mu"><span class="pulse"></span> Chờ người chơi thứ 2...</p>`}
+    </div>
+  </div>`;
+}
+
+/* ─── Trận đấu ─── */
+function renderBattle(){
+  if(!gameState) return;
+  clearInterval(timerIv);
+  const st=gameState;
+  const r=st.round||0;
+  const q=st.questions?.[r];
+  if(!q){app.innerHTML=H()+`<div class="c"><p class="mu">Đang tải...</p></div>`;return}
+
+  const myP=myRole==='p1'?st.p1:st.p2;
+  const opP=myRole==='p1'?st.p2:st.p1;
+  const myHp=Math.max(0,myP?.hp??HP_MAX);
+  const opHp=Math.max(0,opP?.hp??HP_MAX);
+  const roundDone=st[`r${r}_done`];
+  const rWinner=st[`r${r}_winner`];
+  const sj=SJ.find(s=>s[2]===q.sub)||SJ[7];
+  const diffLabel=['Dễ','Vừa','Khó'][q.diff-1]||'?';
+  const logs=st.log||[];
+
+  let optsHTML='';
+  if(roundDone){
+    optsHTML=q.opts.map((o,i)=>{
+      let cls='o';
+      if(i===q.ans) cls+=' correct';
+      return `<button class="${cls}" disabled>${'ABCD'[i]}. ${o}</button>`;
+    }).join('');
+    const me=rWinner===myRole, draw=rWinner==='draw';
+    optsHTML+=`<div class="c2" style="margin-top:10px">
+      <p class="mu" style="font-size:.82rem">${q.exp}</p>
+      <p style="font-weight:600;text-align:center;margin-top:6px;color:${draw?'var(--mu)':me?'var(--ac)':'var(--rd2)'}">
+        ${draw?'🤝 Không ai ghi điểm':me?'⚔️ Bạn đúng trước – tấn công đối thủ!':'💥 Đối thủ đúng trước – bạn bị đánh!'}
+      </p>
+    </div>`;
+  }else if(answered){
+    optsHTML=`<p style="color:var(--gd2);font-weight:600;text-align:center;padding:16px"><span class="pulse"></span> Đã trả lời – chờ đối thủ...</p>`;
+  }else{
+    optsHTML=q.opts.map((o,i)=>`<button class="o" onclick="submitAns(${i})">${'ABCD'[i]}. ${o}</button>`).join('');
+  }
+
+  app.innerHTML=H()+`
+  <div class="c" style="padding:10px 14px">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px">
+      <span class="mu">Câu ${r+1}/${st.questions?.length||ROUNDS}</span>
+      <span>${sj[1]} <b>${sj[0]}</b> · <span class="badge ${q.diff===3?'brd':q.diff===2?'bgd':'bg'}">${diffLabel}</span></span>
+      <span id="tcnt" style="font-weight:700;color:var(--gd2)">⏱ ${Q_TIME}s</span>
+    </div>
+    <div class="tbar-wrap"><i id="tbar" style="width:100%"></i></div>
+  </div>
+  <div class="arena">
+    <div class="fighter me" id="fighter-me">
+      <span class="ava" id="ava-me">🧙</span>
+      <div style="font-weight:600;color:var(--p1)">${myP?.name||'Bạn'} <span class="badge bgd">Bạn</span></div>
+      <div class="mu" style="font-size:.8rem">❤️ ${myHp}/${HP_MAX}</div>
+      ${renderHP(myHp,myRole)}
+    </div>
+    <div class="vs">⚔️</div>
+    <div class="fighter" id="fighter-op">
+      <span class="ava" id="ava-op">🧙</span>
+      <div style="font-weight:600;color:var(--p2)">${opP?.name||'Đối thủ'}</div>
+      <div class="mu" style="font-size:.8rem">❤️ ${opHp}/${HP_MAX}</div>
+      ${renderHP(opHp,myRole==='p1'?'p2':'p1')}
+    </div>
+  </div>
+  <div class="qbox">
+    <div class="qtext">${q.text}</div>
+    ${optsHTML}
+  </div>
+  ${logs.length?`<div class="log">${[...logs].reverse().slice(0,8).map(l=>`<p class="${l.t}">${l.m}</p>`).join('')}</div>`:''}`;
+
+  // Timer
+  if(!roundDone){
+    const start=st.roundStart||Date.now();
+    timerIv=setInterval(()=>{
+      const elapsed=(Date.now()-start)/1000;
+      const left=Math.max(0,Q_TIME-elapsed);
+      const tc=$('#tcnt'), tb=$('#tbar');
+      if(tc) tc.textContent=`⏱ ${Math.ceil(left)}s`;
+      if(tb) tb.style.width=(left/Q_TIME*100)+'%';
+      if(left<=0){clearInterval(timerIv);if(!answered)submitAns(null)}
+    },100);
+  }
+
+  // Nếu round xong, tự động sang vòng tiếp sau 1.8s
+  if(roundDone&&gameState.status==='playing'){
+    setTimeout(()=>{
+      answered=false;
+      if(gameState&&gameState.status==='playing')renderBattle();
+    },1800);
+  }
+}
+
+/* ─── Kết quả ─── */
+function renderResult(){
+  clearInterval(timerIv);stopPoll();
+  const st=gameState;
+  const p1=st.p1, p2=st.p2;
+  const winner=st.winner;
+  const isMe=winner===myRole, isDraw=winner==='draw';
+  const logs=st.log||[];
+
+  app.innerHTML=H()+`
+  <div class="res-banner">
+    ${isDraw?'<span style="font-size:2.8rem">🤝</span><h2>Hòa!</h2>':
+      isMe?`<span class="crown">👑</span><h2 style="color:var(--gd2)">Bạn chiến thắng!</h2>`:
+      `<span style="font-size:2.8rem">💀</span><h2 style="color:var(--rd2)">Bạn thất bại!</h2>`}
+    <p class="mu" style="margin-top:6px">${st.questions?.length||ROUNDS} câu · ${isDraw?'Hòa điểm':isMe?'Đối thủ hết máu':'Bạn hết máu'}</p>
+  </div>
+  <div class="arena">
+    <div class="fighter ${winner==='p1'?'me':''}">
+      <span class="ava">🧙</span>
+      <div style="font-weight:600;color:var(--p1)">${p1?.name||'P1'}</div>
+      <div class="mu">❤️ ${Math.max(0,p1?.hp??0)}/${HP_MAX}</div>
+      ${renderHP(Math.max(0,p1?.hp??0),'p1')}
+      <span class="badge ${winner==='p1'?'bgd':winner==='draw'?'bmu':'brd'}" style="margin-top:6px">${winner==='p1'?'👑 THẮNG':winner==='draw'?'🤝 HÒA':'💀 THUA'}</span>
+    </div>
+    <div class="vs">⚔️</div>
+    <div class="fighter ${winner==='p2'?'me':''}">
+      <span class="ava">🧙</span>
+      <div style="font-weight:600;color:var(--p2)">${p2?.name||'P2'}</div>
+      <div class="mu">❤️ ${Math.max(0,p2?.hp??0)}/${HP_MAX}</div>
+      ${renderHP(Math.max(0,p2?.hp??0),'p2')}
+      <span class="badge ${winner==='p2'?'bgd':winner==='draw'?'bmu':'brd'}" style="margin-top:6px">${winner==='p2'?'👑 THẮNG':winner==='draw'?'🤝 HÒA':'💀 THUA'}</span>
+    </div>
+  </div>
+  ${logs.length?`<div class="c"><h2>📋 Nhật ký</h2><div class="log" style="max-height:200px">${logs.map(l=>`<p class="${l.t}">${l.m}</p>`).join('')}</div></div>`:''}
+  <div class="c" style="text-align:center">
+    ${myRole==='p1'?`<button class="b" onclick="rematch()">🔄 Đánh lại</button>`:`<p class="mu"><span class="pulse"></span> Chờ người tạo phòng bắt đầu ván mới...</p>`}
+    <button class="bl" onclick="backToLobby()">🏠 Về sảnh chờ</button>
+    <a href="/"><button>⚔️ Chơi Solo</button></a>
+  </div>`;
+
+  // p2 lắng nghe xem p1 có rematch không
+  if(myRole==='p2') startPoll();
+}
+
+/* ═══════════════════════════════════════════
+   ACTIONS
+   ═══════════════════════════════════════════ */
+async function submitAns(idx){
+  if(answered) return;
+  if(!gameState||gameState.status!=='playing') return;
+  const r=gameState.round||0;
+  if(gameState[`r${r}_done`]) return;
+  answered=true;
+
+  const now=Date.now();
+  const meKey=myRole; // 'p1' or 'p2'
+  const q=gameState.questions?.[r];
+  const isCorrect=idx!==null&&idx===q?.ans;
+
+  const newState={
+    ...gameState,
+    [meKey]:{...gameState[meKey],ans:idx,ansTime:now,ansCorrect:isCorrect}
+  };
+  gameState=newState;
+  renderGame();
+  await broadcastState(newState);
+  tryResolve();
+}
+
+async function startMatch(){
+  const qs=pickQuestions(gameState?.subs||selectedSubs);
+  const newState={
+    ...gameState,
+    status:'playing',
+    questions:qs,
+    round:0,
+    roundStart:Date.now(),
+    p1:{...gameState.p1,hp:HP_MAX,ans:null,ansTime:null},
+    p2:{...gameState.p2,hp:HP_MAX,ans:null,ansTime:null},
+    log:[],
+    winner:null,
+    roundDone:{}
+  };
+  // xóa round keys cũ
+  for(let i=0;i<ROUNDS;i++){delete newState[`r${i}_done`];delete newState[`r${i}_winner`]}
+  answered=false;
+  await broadcastState(newState);
+}
+
+async function rematch(){
+  if(myRole!=='p1') return;
+  const qs=pickQuestions(gameState?.subs||selectedSubs);
+  const newState={
+    ...gameState,
+    status:'playing',
+    questions:qs,
+    round:0,
+    roundStart:Date.now(),
+    p1:{...gameState.p1,hp:HP_MAX,ans:null,ansTime:null},
+    p2:{...gameState.p2,hp:HP_MAX,ans:null,ansTime:null},
+    log:[],
+    winner:null,
+  };
+  for(let i=0;i<ROUNDS;i++){delete newState[`r${i}_done`];delete newState[`r${i}_winner`]}
+  answered=false;
+  await broadcastState(newState);
+  startPoll();
+}
+
+function backToLobby(){
+  stopPoll();clearInterval(timerIv);
+  roomName=null;myRole=null;gameState=null;answered=false;
+  home();
+}
+
+function copyCode(code){
+  navigator.clipboard?.writeText(code).then(()=>toast('✅ Đã copy mã phòng!'));
+}
+
+/* ═══════════════════════════════════════════
+   MÀN HÌNH HOME
+   ═══════════════════════════════════════════ */
+function home(){
+  app.innerHTML=H()+`
+  <div class="c">
+    <h1>⚔️ PvP – Đấu trực tuyến</h1>
+    <p>Cả hai cùng thấy <b>1 câu hỏi</b>. Ai đúng <b>nhanh hơn</b> sẽ tấn công đối thủ. Ai hết máu trước thua.</p>
+    <p class="mu">${ROUNDS} câu · HP ${HP_MAX} · Trả lời nhanh +30% sát thương · Câu khó sát thương cao hơn</p>
+  </div>
+  <div class="c">
+    <h2>👤 Tên của bạn</h2>
+    <input id="nm" placeholder="Nhập tên…" value="${myName}" maxlength="20">
+    <div style="margin-top:12px;display:flex;gap:6px;flex-wrap:wrap">
+      <button class="b" onclick="goCreate()">🏠 Tạo phòng</button>
+      <button class="bl" onclick="goJoin()">🔑 Vào phòng</button>
+    </div>
+  </div>
+  <div class="c">
+    <h2>📖 Cách chơi</h2>
+    <p>1. Người tạo phòng chọn <b>môn học</b>, nhận <b>mã phòng</b> gửi cho bạn bè.<br>
+    2. Bạn bè nhập mã để vào.<br>
+    3. Mỗi câu có <b>${Q_TIME}s</b>. Trả lời đúng trước → đánh đối thủ.<br>
+    4. Cả hai đều sai → không ai mất máu.<br>
+    5. Hết ${ROUNDS} câu hoặc ai hết máu trước → kết thúc.</p>
+  </div>`;
+}
+
+/* ─── Tạo phòng ─── */
+function goCreate(){
+  myName=$('#nm')?.value.trim()||'Người chơi';
+  app.innerHTML=H()+`
+  <button class="l" onclick="home()">← Quay lại</button>
+  <div class="c">
+    <h2>🏠 Chọn môn học</h2>
+    <div class="sj-grid" id="sg">
+      ${SJ.map(s=>`
+      <button class="sj-btn ${selectedSubs.includes(s[2])?'on':''}" onclick="toggleSub(${s[2]})" id="sj${s[2]}">
+        <span class="ic">${s[1]}</span>
+        <span class="nm">${s[0]}</span>
+        <span class="ct">${Q.filter(q=>q[0]===s[2]).length} câu</span>
+      </button>`).join('')}
+    </div>
+    <p class="mu" id="sc">Đã chọn: ${selectedSubs.length} môn · ${Q.filter(q=>selectedSubs.includes(q[0])).length} câu</p>
+    <button class="b" onclick="createRoom()" style="margin-top:8px">✅ Tạo phòng</button>
+  </div>`;
+}
+
+function toggleSub(id){
+  if(selectedSubs.includes(id)){
+    if(selectedSubs.length<=1){toast('Phải chọn ít nhất 1 môn!');return}
+    selectedSubs=selectedSubs.filter(x=>x!==id);
+  }else selectedSubs.push(id);
+  SJ.forEach(s=>{const b=$(`#sj${s[2]}`);if(b)b.classList.toggle('on',selectedSubs.includes(s[2]))});
+  const sc=$('#sc');if(sc)sc.textContent=`Đã chọn: ${selectedSubs.length} môn · ${Q.filter(q=>selectedSubs.includes(q[0])).length} câu`;
+}
+
+async function createRoom(){
+  app.innerHTML=H()+`<div class="c"><p class="mu"><span class="pulse"></span> Đang tạo phòng...</p></div>`;
+  const ok=await hello();
+  if(!ok) return home();
+  const code=(Math.random().toString(36).slice(2,8)).toUpperCase();
+  roomName='pvp_'+code;
+  myRole='p1';
+  const rr=await joinRoom(roomName);
+  if(rr.error){toast('❌ '+rr.error);return home()}
+  gameState={
+    status:'waiting',subs:selectedSubs,
+    p1:{name:myName,hp:HP_MAX,ans:null,ansTime:null},
+    p2:null,
+    round:0,questions:[],log:[],winner:null,roundStart:null
+  };
+  await emit('state',gameState);
+  startPoll();
+  renderWaiting(gameState);
+}
+
+/* ─── Vào phòng ─── */
+function goJoin(){
+  myName=$('#nm')?.value.trim()||'Người chơi';
+  app.innerHTML=H()+`
+  <button class="l" onclick="home()">← Quay lại</button>
+  <div class="c">
+    <h2>🔑 Vào phòng</h2>
+    <input id="rc" placeholder="Nhập mã phòng…" maxlength="10" style="text-transform:uppercase;font-size:1.3rem;letter-spacing:.2em">
+    <button class="bl" onclick="doJoin()" style="margin-top:8px">🚀 Vào</button>
+  </div>`;
+  const inp=$('#rc');
+  if(inp) inp.addEventListener('keydown',e=>{if(e.key==='Enter')doJoin()});
+}
+
+async function doJoin(){
+  const code=($('#rc')?.value||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if(code.length<4){toast('Mã phòng không hợp lệ!');return}
+  app.innerHTML=H()+`<div class="c"><p class="mu"><span class="pulse"></span> Đang vào phòng ${code}...</p></div>`;
+  const ok=await hello();
+  if(!ok) return home();
+  roomName='pvp_'+code;
+  myRole='p2';
+  const rr=await joinRoom(roomName);
+  if(rr.error){toast('❌ Phòng không tồn tại hoặc đã đầy!');return goJoin()}
+  // Lắng nghe state từ p1
+  startPoll();
+  // Gửi thông báo p2 đã vào
+  await emit('p2join',{name:myName});
+  app.innerHTML=H()+`<div class="c"><p class="mu"><span class="pulse"></span> Đã vào phòng – chờ người tạo phòng...</p></div>`;
+}
+
+/* ─── Xử lý event p2join ─── */
+const _origHandle=handleEvent;
+// Override để bắt p2join
+window._handleEvent=function(ev){
+  if(ev.k==='msg'){
+    const {topic,data}=ev;
+    if(topic==='state'){onStateUpdate(data);return}
+    if(topic==='p2join'&&myRole==='p1'){
+      // p2 vừa vào, cập nhật state
+      if(gameState&&!gameState.p2){
+        gameState={...gameState,p2:{name:data.name,hp:HP_MAX,ans:null,ansTime:null},status:'ready'};
+        broadcastState(gameState);
+      }
+    }
+  }
+};
+// Patch doPoll để dùng override
+async function doPoll(){
+  if(!pollActive||!myPeer) return;
+  const r=await api(`/api/poll?peer=${encodeURIComponent(myPeer)}&tok=${myTok}&since=${pollSince}`);
+  if(r.events){
+    r.events.forEach(ev=>window._handleEvent(ev));
+    if(r.next) pollSince=r.next;
+  }
+  if(pollActive) setTimeout(doPoll,100);
+}
+
+/* ─── Khởi động ─── */
+home();
+</script>
+</body>
+</html>

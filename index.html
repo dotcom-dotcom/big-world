@@ -113,7 +113,7 @@ let B=null,rs=0,MS="";
 const H=()=>`<div class=top><b>⚔️ Đấu Trường Tri Thức</b><span>${S.av||''} ${S.nm||''} · Lv ${S.lv} · 🪙 ${S.gold} · ⛏️ ${S.ore}</span></div>`;
 /* ===== MÀN HÌNH ===== */
 function home(){if(B)clearInterval(B.iv);B=null;rs=0;app.innerHTML=H()+`<div class=c><h1>Đấu Trường Tri Thức</h1><p>Trả lời đúng để ra đòn. Trả lời sai hoặc hết giờ, quái vật phản công. Kiến thức lớp 10 của 7 môn chính là vũ khí của bạn.</p>
-<button class=b onclick=map()>🗺️ Phiêu lưu</button><button class=b onclick=endSel()>♾️ Endless</button><button class=b onclick=char()>🧙 Nhân vật, rèn đồ, kỹ năng</button>
+<button class=b onclick=map()>🗺️ Phiêu lưu</button><button class=b onclick=endSel()>♾️ Endless</button><button class=b onclick=char()>🧙 Nhân vật, rèn đồ, kỹ năng</button><a href='pvp.html'><button class=b style='background:#1f6feb;border-color:#388bfd'>⚔️ PvP Online</button></a>
 <p class=mu>Kỷ lục Endless: ${S.best} đợt · Quái đã hạ: ${S.kills} · Đúng/Sai: ${S.ok}/${S.bad}</p></div>
 <div class=c><h2>Cách chơi</h2><p>Đúng: nhân vật tấn công. Đúng nhanh (còn hơn nửa thời gian): thêm 25% sát thương. Câu khó: sát thương cao hơn. Đúng liên tiếp: combo tăng sát thương. Sai hoặc hết giờ: mất HP và mất combo. Sau mỗi trận, tiền và quặng dùng để rèn đồ và nâng kỹ năng ở mục Nhân vật. Game tự lưu.</p><button id=rs onclick=reset()>Xóa dữ liệu</button></div>`}
 function reset(){if(!rs){rs=1;$('#rs').textContent='Bấm lại để xác nhận xóa';return}S=D();save();home()}
